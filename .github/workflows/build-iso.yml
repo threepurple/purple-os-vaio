@@ -1,0 +1,47 @@
+name: Build Purple OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            debootstrap debian-archive-keyring xorriso squashfs-tools \
+            grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools \
+            rsync python3-pil
+
+      - name: Build Purple OS ISO
+        run: |
+          chmod +x build-iso.sh
+          sudo ./build-iso.sh
+          sudo chown -R "$USER:$USER" output/
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: purple-os-iso
+          path: |
+            output/*.iso
+            output/*.sha256
+
+      - name: Attach ISO to GitHub Release (when tagged)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" output/*.iso output/*.sha256 --clobber
