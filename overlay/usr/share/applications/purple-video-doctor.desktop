@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Purple Video Doctor
+Comment=Diagnostico e correcao de video/brilho para VAIO SVE141
+Exec=/usr/local/bin/purple-video-doctor
+Icon=video-display
+Terminal=false
+Categories=System;HardwareSettings;

@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TITLE="Purple Updater"
+
+show_info() { zenity --info --title="$TITLE" --width=460 --text="$1" 2>/dev/null || echo "$1"; }
+show_err()  { zenity --error --title="$TITLE" --width=460 --text="$1" 2>/dev/null || echo "$1" >&2; }
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif command -v pkexec >/dev/null 2>&1; then
+        pkexec "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+while true; do
+    STATUS_JSON="$(/usr/local/bin/purple-update status)"
+    CUR_VER="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["current_version"])' <<< "$STATUS_JSON")"
+    SRC_TYPE="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["source_type"])' <<< "$STATUS_JSON")"
+    SRC_URL="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["source_url"] or "(nao configurada)")' <<< "$STATUS_JSON")"
+    AUTO_APPLY="$(python3 -c 'import json,sys; print("Ativada (automatica)" if json.load(sys.stdin)["auto_apply"] else "Perguntar antes")' <<< "$STATUS_JSON")"
+
+    ACTION="$(zenity --list --title="$TITLE — v$CUR_VER" \
+        --width=520 --height=330 \
+        --text="Versao atual: <b>$CUR_VER</b>\nFonte ($SRC_TYPE): $SRC_URL\nModo: $AUTO_APPLY" \
+        --column="Acao" --column="Descricao" \
+        "verificar" "Verificar e aplicar atualizacoes agora" \
+        "configurar" "Definir URL do GitHub / Manifesto / Pasta" \
+        "modo" "Alternar entre Perguntar Antes e Automatica" \
+        "rollback" "Restaurar ultimo backup" \
+        "log" "Ver historico de atualizacoes" \
+        "sair" "Fechar" 2>/dev/null || echo "sair")"
+
+    case "$ACTION" in
+        verificar)
+            CHECK_OUT="$(/usr/local/bin/purple-update check --json 2>&1)" || true
+            ST="$(python3 -c 'import json,sys
+try:
+    print(json.loads(sys.stdin.read().strip().splitlines()[-1]).get("status","error"))
+except Exception:
+    print("error")' <<< "$CHECK_OUT")"
+            case "$ST" in
+                unconfigured)
+                    show_info "Nenhuma fonte configurada ainda.\nClique em <b>Configurar</b> e cole o link do repositorio GitHub ou manifest.json do Purple OS."
+                    ;;
+                up_to_date)
+                    show_info "Seu Purple OS ja esta atualizado (versao <b>$CUR_VER</b>)!"
+                    ;;
+                update_available)
+                    NEW_VER="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read().strip().splitlines()[-1]).get("remote_version",""))' <<< "$CHECK_OUT")"
+                    NOTES="$(python3 -c 'import json,sys; print(json.loads(sys.stdin.read().strip().splitlines()[-1]).get("notes",""))' <<< "$CHECK_OUT")"
+                    if zenity --question --title="$TITLE" --width=460 \
+                        --ok-label="Permitir e Atualizar" --cancel-label="Agora nao" \
+                        --text="Nova versao disponivel: <b>$NEW_VER</b>\n\n$NOTES\n\nDeseja permitir a instalacao agora?"; then
+                        if run_root /usr/local/bin/purple-update apply --yes | zenity --progress --pulsate --auto-close --title="$TITLE" --text="Aplicando atualizacao $NEW_VER..." 2>/dev/null; then
+                            show_info "Purple OS atualizado para a versao <b>$NEW_VER</b>!"
+                        else
+                            show_err "Nao foi possivel concluir a atualizacao.\nVeja o historico em 'Ver historico de atualizacoes'."
+                        fi
+                    fi
+                    ;;
+                *)
+                    show_err "Falha ao verificar atualizacoes:\n$CHECK_OUT"
+                    ;;
+            esac
+            ;;
+        configurar)
+            NEW_TYPE="$(zenity --list --radiolist --title="$TITLE" --width=460 --height=240 \
+                --text="Escolha o tipo de fonte de atualizacao:" \
+                --column="" --column="Tipo" --column="Exemplo" \
+                TRUE "manifest" "URL HTTPS para manifest.json (recomendado)" \
+                FALSE "git" "URL de repositorio GitHub (.git)" \
+                FALSE "local" "Pasta local ou pendrive" 2>/dev/null || true)"
+            [ -z "$NEW_TYPE" ] && continue
+            NEW_URL="$(zenity --entry --title="$TITLE" --width=500 \
+                --text="Cole a URL ou caminho da fonte ($NEW_TYPE):" \
+                --entry-text="" 2>/dev/null || true)"
+            [ -z "$NEW_URL" ] && continue
+            if run_root /usr/local/bin/purple-update config --type "$NEW_TYPE" --url "$NEW_URL"; then
+                show_info "Fonte salva com sucesso!\nTipo: $NEW_TYPE\nURL: $NEW_URL"
+            else
+                show_err "Falha ao salvar configuracao."
+            fi
+            ;;
+        modo)
+            CHOICE="$(zenity --list --radiolist --title="$TITLE" --width=460 --height=210 \
+                --text="Como o Purple OS deve aplicar novas atualizacoes?" \
+                --column="" --column="Modo" --column="Comportamento" \
+                TRUE "off" "Sempre pedir permissao antes (mais seguro)" \
+                FALSE "on" "Atualizar automaticamente em segundo plano" 2>/dev/null || true)"
+            [ -z "$CHOICE" ] && continue
+            if run_root /usr/local/bin/purple-update config --auto-apply "$CHOICE"; then
+                show_info "Modo de atualizacao atualizado!"
+            else
+                show_err "Erro ao alterar o modo."
+            fi
+            ;;
+        rollback)
+            if zenity --question --title="$TITLE" --text="Restaurar os arquivos do ultimo backup?"; then
+                if run_root /usr/local/bin/purple-update rollback; then
+                    show_info "Backup restaurado com sucesso!"
+                else
+                    show_err "Nenhum backup disponivel ou erro ao restaurar."
+                fi
+            fi
+            ;;
+        log)
+            if [ -f /var/log/purple-update.log ]; then
+                zenity --text-info --title="$TITLE — Historico" --width=640 --height=380 --filename=/var/log/purple-update.log 2>/dev/null || true
+            else
+                show_info "Nenhum registro de atualizacao ainda."
+            fi
+            ;;
+        *)
+            exit 0
+            ;;
+    esac
+done

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Updater
+Comment=Atualizacoes automaticas do Purple OS
+Exec=/usr/local/bin/purple-update-gui
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;

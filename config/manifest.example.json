@@ -1,0 +1,17 @@
+{
+  "version": "1.1.0",
+  "name": "Purple OS 1.1.0 - Exemplo de Atualizacao",
+  "notes": "Exemplo de manifesto para empurrar novos apps, scripts e configuracoes automaticamente para o Purple OS.",
+  "apt_packages": [],
+  "overlay_files": [
+    {
+      "src": "files/usr/local/bin/purple-hello",
+      "dest": "/usr/local/bin/purple-hello",
+      "mode": "0755",
+      "sha256": ""
+    }
+  ],
+  "post_install": [
+    "echo 'Purple OS atualizado para a versao 1.1.0!'"
+  ]
+}

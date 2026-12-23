@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TITLE="Purple Video Doctor (VAIO SVE141)"
+
+GPU_INFO="$(lspci -nn | grep -iE 'vga|3d|display' || echo 'Nenhuma GPU detectada via lspci')"
+DRV_INFO="$(lspci -k | grep -A 3 -iE 'vga|3d|display' || echo 'Indisponivel')"
+CMDLINE="$(cat /proc/cmdline)"
+BACKLIGHT_LIST="$(ls -1 /sys/class/backlight 2>/dev/null || echo 'nenhum')"
+MEM_INFO="$(free -h | awk 'NR==2{print $2 " total / " $7 " disponivel"}')"
+RES_INFO="$(DISPLAY=:0 xrandr --current 2>/dev/null | grep '\*' | head -n 3 || echo 'desconhecida')"
+
+REPORT="=== Diagnostico de Video — Purple OS ===
+
+Placa(s) de Video:
+$GPU_INFO
+
+Driver ativo:
+$DRV_INFO
+
+Resolucao atual:
+$RES_INFO
+
+Backlight (brilho) detectado:
+$BACKLIGHT_LIST
+
+Memoria RAM:
+$MEM_INFO
+
+Parametros de boot (/proc/cmdline):
+$CMDLINE
+"
+
+if [ -n "${DISPLAY:-}" ] && command -v zenity >/dev/null 2>&1; then
+    zenity --text-info --title="$TITLE" --width=680 --height=420 <<< "$REPORT" 2>/dev/null || true
+
+    CHOICE="$(zenity --list --title="$TITLE — Ajustes Rapidos" --width=540 --height=260 \
+        --text="Precisa ajustar brilho ou tearing na tela do VAIO?" \
+        --column="Acao" --column="Descricao" \
+        "brilho_50" "Definir brilho para 50% (teste)" \
+        "brilho_100" "Definir brilho para 100%" \
+        "salvar_relatorio" "Salvar diagnostico na Area de Trabalho" \
+        "fechar" "Fechar" 2>/dev/null || echo "fechar")"
+
+    case "$CHOICE" in
+        brilho_50|brilho_100)
+            PCT=50
+            [ "$CHOICE" = "brilho_100" ] && PCT=100
+            for bl in /sys/class/backlight/*; do
+                [ -f "$bl/max_brightness" ] || continue
+                MAX="$(cat "$bl/max_brightness")"
+                VAL=$(( MAX * PCT / 100 ))
+                pkexec sh -c "echo $VAL > '$bl/brightness'" 2>/dev/null || true
+            done
+            zenity --info --title="$TITLE" --text="Brilho ajustado para ${PCT}% (quando suportado pelo controle detectado)." 2>/dev/null || true
+            ;;
+        salvar_relatorio)
+            OUT="$HOME/Desktop/diagnostico-video-purple.txt"
+            mkdir -p "$HOME/Desktop"
+            printf "%s\n" "$REPORT" > "$OUT"
+            zenity --info --title="$TITLE" --text="Relatorio salvo em:\n$OUT" 2>/dev/null || true
+            ;;
+    esac
+else
+    printf "%s\n" "$REPORT"
+fi

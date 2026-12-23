@@ -1,0 +1,4 @@
+# ZRAM swap para acelerar notebooks com 2 GB - 4 GB de RAM (como VAIO SVE141D11X)
+ALGO=zstd
+PERCENT=60
+PRIORITY=100

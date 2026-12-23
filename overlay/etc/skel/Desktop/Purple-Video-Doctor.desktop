@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Video VAIO
+Comment=Diagnostico de video e brilho para Sony VAIO
+Exec=/usr/local/bin/purple-video-doctor
+Icon=video-display
+Terminal=false
+Categories=System;HardwareSettings;

@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "name": "Purple OS 1.0.0 (VAIO Edition)",
+  "notes": "Versao inicial instalada! Futuras novidades (como a Purple AI, temas e apps) serao publicadas aqui e aparecerao automaticamente no Purple Updater.",
+  "apt_packages": [],
+  "overlay_files": [],
+  "post_install": []
+}

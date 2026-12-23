@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STAMP="$HOME/.config/purple-os-welcomed"
+[ -f "$STAMP" ] && exit 0
+mkdir -p "$HOME/.config"
+touch "$STAMP"
+
+sleep 2
+if command -v zenity >/dev/null 2>&1; then
+    zenity --info --title="Bem-vindo ao Purple OS!" --width=480 \
+        --text="Ola, Misael! O <b>Purple OS 1.0</b> esta pronto.\n\n• Navegador: <b>Firefox ESR</b>\n• Explorador de arquivos: <b>Thunar</b>\n• Configuracoes: <b>Painel do sistema</b>\n• Atualizacoes automaticas: abra <b>Purple Updater</b> na Area de Trabalho para conectar um repositorio e receber novidades automaticamente.\n• Video VAIO: se precisar ajustar brilho ou ver qual GPU foi detectada, abra <b>Purple Video Doctor</b>." 2>/dev/null || true
+fi

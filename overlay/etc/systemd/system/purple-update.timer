@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Purple OS Update Check periodically
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

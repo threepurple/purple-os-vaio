@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Arquivos
+Comment=Explorador de arquivos Thunar
+Exec=thunar %F
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;

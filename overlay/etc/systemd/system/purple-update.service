@@ -1,0 +1,8 @@
+[Unit]
+Description=Purple OS Automatic Update Check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/purple-update check --auto

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Purple OS Welcome
+Exec=/usr/local/bin/purple-welcome
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true

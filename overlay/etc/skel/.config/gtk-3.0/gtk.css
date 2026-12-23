@@ -1,0 +1,38 @@
+/* Purple OS GTK3 theme accents */
+window, .background {
+    background-color: #140f1f;
+    color: #f3e8ff;
+}
+
+.xfce4-panel {
+    background-color: rgba(18, 12, 31, 0.94);
+    border-top: 1px solid #4c1d95;
+    color: #f3e8ff;
+}
+
+.xfce4-panel button:hover {
+    background-color: rgba(139, 92, 246, 0.28);
+    border-radius: 6px;
+}
+
+.xfce4-panel button:checked {
+    background-color: rgba(168, 85, 247, 0.42);
+    border-bottom: 2px solid #c084fc;
+}
+
+selection, *:selected {
+    background-color: #7c3aed;
+    color: #ffffff;
+}
+
+XfdesktopIconView.view {
+    background: transparent;
+    color: #faf5ff;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+XfdesktopIconView.view:selected,
+XfdesktopIconView.view:active {
+    background-color: rgba(124, 58, 237, 0.55);
+    border-radius: 6px;
+}
